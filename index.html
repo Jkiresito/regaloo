@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regalito para la princesa Abriana</title>
+<style>
+    body{
+        margin:0;
+        overflow:hidden;
+        background:#000;
+        touch-action:none;
+    }
+    canvas{display:block;}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+canvas.width = innerWidth;
+canvas.height = innerHeight;
+
+window.addEventListener("resize",()=>{
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    init();
+});
+
+let particles=[];
+let snowflakes=[]; 
+const pointer={x:null,y:null,radius:90};
+
+window.addEventListener("mousemove",e=>{
+    pointer.x=e.x;
+    pointer.y=e.y;
+});
+
+window.addEventListener("touchmove",e=>{
+    e.preventDefault();
+    pointer.x=e.touches[0].clientX;
+    pointer.y=e.touches[0].clientY;
+},{passive:false});
+
+window.addEventListener("touchend",()=>{
+    pointer.x=null;
+    pointer.y=null;
+});
+
+class Particle{
+    constructor(x,y){
+        this.x=Math.random()*canvas.width;
+        this.y=Math.random()*canvas.height;
+        this.baseX=x;
+        this.baseY=y;
+        this.size=2.2;
+        this.density=Math.random()*25+1;
+    }
+    draw(){
+        ctx.shadowColor="#ff5fa2";
+        ctx.shadowBlur=8;
+        ctx.fillStyle="#ff6fb2";
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+        ctx.fill();
+        ctx.shadowBlur=0;
+    }
+    update(){
+        if(pointer.x!==null){
+            let dx=pointer.x-this.x;
+            let dy=pointer.y-this.y;
+            let dist=Math.sqrt(dx*dx+dy*dy);
+            if(dist>0 && dist<pointer.radius){
+                let force=(pointer.radius-dist)/pointer.radius;
+                let dirX=dx/dist;
+                let dirY=dy/dist;
+                this.x-=dirX*force*this.density;
+                this.y-=dirY*force*this.density;
+            }
+        }
+        this.x+=(this.baseX-this.x)/12;
+        this.y+=(this.baseY-this.y)/12;
+        this.draw();
+    }
+}
+
+
+class Snowflake{
+    constructor(){
+        this.reset();
+        this.y=Math.random()*canvas.height;
+    }
+    reset(){
+        this.depth=Math.random();              
+        this.x=Math.random()*canvas.width;
+        this.y=-10;                         
+        this.radius=0.8+this.depth*2.7;
+        this.speed=0.4+this.depth*1.4;
+        this.opacity=0.3+this.depth*0.6;
+        this.angle=Math.random()*Math.PI*2;    
+        this.swing=0.01+Math.random()*0.02;  
+    }
+    update(){
+        this.y+=this.speed;              
+        this.angle+=this.swing;
+        this.x+=Math.sin(this.angle)*0.5; 
+
+        if(this.y>canvas.height+10 || this.x<-10 || this.x>canvas.width+10){
+            this.reset();                     
+        }
+    }
+    draw(){
+        ctx.fillStyle=`rgba(255,255,255,${this.opacity})`;
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);
+        ctx.fill();
+    }
+}
+
+function initSnow(){
+    const total=Math.min(300,Math.floor(canvas.width*canvas.height/6000));
+    snowflakes=[];
+    for(let i=0;i<total;i++){
+        snowflakes.push(new Snowflake());
+    }
+}
+
+function init(){
+    particles=[];
+    const cx=canvas.width/2;
+    const cy=canvas.height/2;
+    const scale=Math.min(18,canvas.width/36,canvas.height/45);
+
+    for(let t=0;t<Math.PI*2;t+=0.02){
+        let x=16*Math.pow(Math.sin(t),3);
+        let y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+
+        let px=cx+x*scale;
+        let py=cy-y*scale;
+
+        for(let i=0;i<3;i++){
+            particles.push(new Particle(px+Math.random()*4,py+Math.random()*4));
+        }
+    }
+    initSnow();
+}
+
+
+function fitText(text,y){
+    let size=48;
+    ctx.font=`bold ${size}px Arial`;
+    const max=canvas.width-24;
+    const width=ctx.measureText(text).width;
+    if(width>max){
+        size*=max/width;
+        ctx.font=`bold ${size}px Arial`;
+    }
+    ctx.fillText(text,canvas.width/2,y);
+}
+
+function drawText(){
+    ctx.save();
+    ctx.textAlign="center";
+    ctx.fillStyle="#ffb3d9";
+    ctx.shadowColor="#ff5fa2";
+    ctx.shadowBlur=20;
+    const top=Math.max(50,canvas.height*0.1);
+    fitText("Feliz cumpleaños y navidad Abri",top);
+    fitText("Te amo como no tienes idea",top+60);
+    ctx.restore();
+}
+
+
+const foto = new Image();
+foto.src = "brii.webp";  
+
+function drawImageInHeart(){
+    if(!foto.complete || !foto.naturalWidth) return; 
+
+    const cx=canvas.width/2;
+    const cy=canvas.height/2;
+    const s=Math.min(18,canvas.width/36,canvas.height/45)*0.9;
+
+    ctx.save();
+    ctx.beginPath();
+    for(let t=0;t<Math.PI*2;t+=0.05){
+        let x=16*Math.pow(Math.sin(t),3);
+        let y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+        ctx.lineTo(cx+x*s, cy-y*s);
+    }
+    ctx.closePath();
+    ctx.clip();   
+
+
+    const w=32*s, h=29*s;
+    const k=Math.max(w/foto.naturalWidth, h/foto.naturalHeight);
+    const iw=foto.naturalWidth*k, ih=foto.naturalHeight*k;
+    const centerY=cy+2.5*s;
+    ctx.drawImage(foto, cx-iw/2, centerY-ih/2, iw, ih);
+    ctx.restore();
+}
+
+
+function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    snowflakes.forEach(s=>{ s.update(); s.draw(); });
+    drawImageInHeart();
+    particles.forEach(p=>p.update());
+    drawText();
+    requestAnimationFrame(animate);
+}
+
+init();
+animate();
+</script>
+</body>
+</html>
